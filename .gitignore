@@ -16,6 +16,7 @@ dist/
 .astro/
 worker/target/
 worker/build/
+crates/*/target/
 .wrangler/
 .dev.vars
 test-results/

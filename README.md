@@ -58,7 +58,7 @@ Brand: Mukoko tanzanite as primary (the super-app's mineral), with terracotta as
 
 ## The `nyuchi-circles` crate
 
-[`crates/circles/`](crates/circles/) holds the rules of a circle (roles, membership, posts, moderation, and who sits at its Campfire chat) as a public Rust crate, so every app applies the same ones. It is separate from the site: the Worker does not use it, and a deploy does not publish it. The conversation itself is `nyuchi-campfire`. To publish, run the **Publish crate** workflow by hand; it is a dry run unless you untick the box. The crate is Apache-2.0; the rest of this repo is MIT.
+[`crates/circles/`](crates/circles/) holds the rules of a circle (roles, membership, posts, moderation, and who sits at its Campfire chat) as a public Rust crate, so every app applies the same ones. It is separate from the site: the Worker does not use it, and a deploy does not publish it. The conversation itself is `nyuchi-campfire`. Merging a change to it publishes a new version, tagged `nyuchi-circles-v…`: a `feat:` title raises the middle number, anything else the last. Title a change that breaks existing callers `feat:`. A major is made by hand, by running **Release crate** with `bump: major`. The crate is Apache-2.0; the rest of this repo is MIT.
 
 ## Develop
 

@@ -1,0 +1,175 @@
+# Every merge to main that changes crates/circles is a release of the crate: this publishes nyuchi-circles to
+# crates.io, then tags the commit and writes the GitHub release.
+#
+# The merged pull request's title decides the version, by the organization's rule (AGENTS.md in
+# nyuchi/.github, "Versioning"):
+#
+#   feat: ...             0.1.4 -> 0.2.0
+#   fix:, docs:, ...      0.1.4 -> 0.1.5
+#   feat!: / fix!: ...    refused. A major is made by hand: run this with bump: major.
+#
+# While the version starts with 0, Cargo treats 0.1 and 0.2 as incompatible, so a change that breaks
+# callers goes in as `feat:`. cargo-semver-checks refuses to publish one as a patch.
+#
+# A published version is permanent, so nothing is uploaded until the tests pass on this exact commit.
+# The version lives in tags; CI writes it into Cargo.toml here and commits nothing back. A run that
+# failed half-way can be run again: a version already on crates.io is not uploaded twice.
+#
+# The one secret is CARGO_REGISTRY_TOKEN, a crates.io token with the publish-new and
+# publish-update scopes.
+name: Release crate
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "crates/circles/**"
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: "Override the bump: patch, minor or major. Empty decides from the PR title."
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-crate
+  cancel-in-progress: false
+
+env:
+  CRATE: nyuchi-circles
+  MANIFEST: crates/circles/Cargo.toml
+  # The site has the plain v tags, from release.yml.
+  TAG_PREFIX: nyuchi-circles-v
+
+jobs:
+  release:
+    name: Publish and tag
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    if: github.ref == 'refs/heads/main'
+    permissions:
+      contents: write
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Decide the bump from the PR title
+        id: bump
+        env:
+          GH_TOKEN: ${{ github.token }}
+          OVERRIDE: ${{ inputs.bump }}
+        run: |
+          set -euo pipefail
+          manifest_version=$(cargo metadata --no-deps --format-version 1 --manifest-path "$MANIFEST" \
+            | jq -r --arg n "$CRATE" '.packages[] | select(.name == $n) | .version')
+          echo "files=$manifest_version" >> "$GITHUB_OUTPUT"
+          if [ -n "$OVERRIDE" ]; then
+            echo "bump=$OVERRIDE" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          titles=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/pulls" --jq '.[].title')
+          [ -n "$titles" ] || titles=$(git log -1 --format=%s)
+          if grep -qE '^[A-Za-z]+(\([^)]*\))?!:' <<<"$titles"; then
+            echo "::error::A breaking title (!) is a major, and a major is made by hand: run Release crate with bump: major."
+            exit 1
+          fi
+          if grep -qE '^feat(\([^)]*\))?:' <<<"$titles"; then bump="minor"; else bump="patch"; fi
+          echo "bump=$bump" >> "$GITHUB_OUTPUT"
+
+      - name: Compute the next version
+        id: v
+        uses: nyuchi/.github/.github/actions/next-version@66379fec670f810b90e5ac143de6c3f77721660c # v0.44.0
+        with:
+          channel: trunk
+          bump: ${{ steps.bump.outputs.bump }}
+          manual: ${{ github.event_name == 'workflow_dispatch' }}
+          tag-prefix: ${{ env.TAG_PREFIX }}
+          current-from-files: ${{ steps.bump.outputs.files }}
+
+      - name: Is there anything to do?
+        id: state
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NEXT: ${{ steps.v.outputs.version }}
+        run: |
+          set -euo pipefail
+          # A run again on a released commit keeps that release's version.
+          git fetch -q --tags "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          tagged=$(git tag --points-at HEAD --list "${TAG_PREFIX}[0-9]*" | sort -V | tail -n1)
+          version="${tagged#"$TAG_PREFIX"}"
+          version="${version:-$NEXT}"
+          status=$(curl -sS -o /tmp/index -w '%{http_code}' "https://index.crates.io/ny/uc/$CRATE")
+          case "$status" in
+            200) published=$(jq -r --arg v "$version" 'select(.vers == $v) | .vers' /tmp/index) ;;
+            404) published="" ;;
+            *) echo "::error::The crates.io index answered $status; not publishing blind."; exit 1 ;;
+          esac
+          {
+            echo "version=$version"
+            echo "tag=$TAG_PREFIX$version"
+            [ -n "$tagged" ] && echo "tagged=true" || echo "tagged=false"
+            [ -n "$published" ] && echo "publish=false" || echo "publish=true"
+          } | tee -a "$GITHUB_OUTPUT"
+
+      - name: Write the version
+        if: steps.state.outputs.publish == 'true'
+        env:
+          VERSION: ${{ steps.state.outputs.version }}
+        run: |
+          set -euo pipefail
+          sed -i "0,/^version = .*/s//version = \"$VERSION\"/" "$MANIFEST"
+          cargo update --manifest-path "$MANIFEST" --package "$CRATE" --precise "$VERSION"
+          git diff --stat
+
+      - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
+        if: steps.state.outputs.publish == 'true'
+        with:
+          workspaces: crates/circles
+      - name: Test
+        if: steps.state.outputs.publish == 'true'
+        run: cargo test --locked --manifest-path "$MANIFEST"
+      # Refuses a version number too small for the change, such as a removed function in a patch.
+      - name: Check the version fits the change
+        if: steps.state.outputs.publish == 'true'
+        run: |
+          set -euo pipefail
+          rustup toolchain install stable --profile minimal
+          cargo +stable install --locked cargo-semver-checks --version 0.52.0
+          cargo +stable semver-checks --manifest-path "$MANIFEST" --package "$CRATE"
+
+      - name: Publish to crates.io
+        if: steps.state.outputs.publish == 'true'
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
+        # --allow-dirty: the version was written above and is not committed.
+        run: cargo publish --locked --allow-dirty --manifest-path "$MANIFEST" --package "$CRATE"
+
+      - name: Tag and write the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.state.outputs.tag }}
+          TAGGED: ${{ steps.state.outputs.tagged }}
+          VERSION: ${{ steps.state.outputs.version }}
+        run: |
+          set -euo pipefail
+          previous=$(git tag --list "${TAG_PREFIX}[0-9]*" | grep -vxF "$TAG" | sort -V | tail -n1 || true)
+          if [ "$TAGGED" = false ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git tag -a "$TAG" -m "$TAG"
+            git push "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "refs/tags/$TAG"
+          fi
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "$TAG already has its release."
+            exit 0
+          fi
+          args=()
+          [ -z "$previous" ] || args+=(--notes-start-tag "$previous")
+          gh release create "$TAG" --verify-tag --latest=false --title "$TAG" --generate-notes \
+            --notes "https://crates.io/crates/$CRATE/$VERSION" ${args[@]+"${args[@]}"}
+          echo "Released $TAG" >> "$GITHUB_STEP_SUMMARY"

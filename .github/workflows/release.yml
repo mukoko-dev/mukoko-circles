@@ -1,0 +1,29 @@
+# Trunk release: every merge to main is tagged from the merged PR title
+# (feat: minor, anything else patch); the versioning policy lives in
+# nyuchi/.github (AGENTS.md, Versioning). A MAJOR is only ever made by hand:
+# run this with bump: major. deploy.yml deploys the same merge.
+#
+# The nyuchi-circles crate has its own versions, from release-crate.yml.
+name: Release
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: "Override the bump: patch, minor or major. Empty decides from the PR title."
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    permissions:
+      contents: write
+      pull-requests: read
+    uses: nyuchi/.github/.github/workflows/reusable-trunk-release.yml@64f0ef5c2d63afe948c426c805a9c373fee41db1 # main, 2026-11-28
+    with:
+      bump: ${{ inputs.bump || '' }}

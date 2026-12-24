@@ -10,7 +10,8 @@ repository = "https://github.com/mukoko-dev/mukoko-circles"
 rust-version = "1.85"
 keywords = ["circles", "chat", "community", "wasm", "nyuchi"]
 categories = ["web-programming", "wasm"]
-# Published by hand from .github/workflows/publish-crate.yml, never by a merge.
+# .github/workflows/release-crate.yml publishes each merge that changes the crate. The version above is
+# only the first one: the real version is the newest nyuchi-circles-v tag, which the workflow writes here.
 publish = ["crates-io"]
 
 [lints.rust]

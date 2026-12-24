@@ -56,6 +56,10 @@ Brand: Mukoko tanzanite as primary (the super-app's mineral), with terracotta as
 - **Phase 1 (this repo today):** read-only. Look a circle up, see it as a group, read its public posts. Private and secret circles are never federated, and posts are attributed to the circle, never to a person.
 - **Phase 2:** the inbox. Accepting `Follow` and delivering new posts to followers needs a key pair per actor (`publicKey` on the actor), HTTP signatures on both sides, a followers collection and a delivery queue. Until then the inbox says so with a 501 and a link to join in Mukoko. It never pretends to accept a follow.
 
+## The `nyuchi-circles` crate
+
+[`crates/circles/`](crates/circles/) holds the rules of a circle (roles, membership, posts, moderation, and who sits at its Campfire chat) as a public Rust crate, so every app applies the same ones. It is separate from the site: the Worker does not use it, and a deploy does not publish it. The conversation itself is `nyuchi-campfire`. To publish, run the **Publish crate** workflow by hand; it is a dry run unless you untick the box. The crate is Apache-2.0; the rest of this repo is MIT.
+
 ## Develop
 
 Needs Node 22+, Rust (stable) with the `wasm32-unknown-unknown` target, and `worker-build` 0.8 (`scripts/build-worker.sh` installs the last two if they are missing).

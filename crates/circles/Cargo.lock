@@ -44,9 +44,9 @@ checksum = "4566d79b1fa17cb1520b5ec00f8d8865b2121b8e2e27a6ebbac504f45d86eb36"
 
 [[package]]
 name = "nyuchi-campfire"
-version = "0.1.0"
+version = "0.2.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "7c1abf3478713a3ccfac81c1de4635c237bac928d4e243e10a61267e44f0e1cc"
+checksum = "07300f67d166f67d7599cbbcdebfc3a1145cc6f1bb28cbe5b7b085d3ad0c8dde"
 dependencies = [
  "serde_json",
 ]

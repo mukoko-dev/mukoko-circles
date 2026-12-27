@@ -21,7 +21,7 @@ maintain consistency."
 
 - A component this site needs that Mzizi does not have, or a change to one it
   has, goes upstream immediately: the contract in mzizi-dev/mzizi-registry
-  (`contracts/`), the build in mzizi-dev/packages-npm (`@bundu/ui`).
+  (`contracts/`), the build in mzizi-dev/bundu-sdk (`@bundu/ui`).
 - A local copy is allowed only while that upstream PR is open, marked at the
   top of the file with `TODO(mzizi): <upstream PR URL>`, and is deleted when
   the release is installed. `src/styles/global.css` defines no components.

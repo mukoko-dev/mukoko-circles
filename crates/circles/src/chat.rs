@@ -116,6 +116,60 @@ mod tests {
         assert_eq!(reseat_update(9)["$set"]["membershipStatus"], "join");
     }
 
+    // Campfire's in-memory store is I/O-free. Poll its ready futures directly
+    // so this cross-crate contract test adds no async runtime to Circles.
+    fn ready<T>(future: impl std::future::Future<Output = T>) -> T {
+        use std::task::{Context, Poll, Waker};
+        let mut future = std::pin::pin!(future);
+        match std::future::Future::poll(future.as_mut(), &mut Context::from_waker(Waker::noop())) {
+            Poll::Ready(value) => value,
+            Poll::Pending => panic!("the in-memory Campfire store must not wait for I/O"),
+        }
+    }
+
+    #[test]
+    #[allow(clippy::unwrap_used)]
+    fn paired_chat_keeps_read_boundaries_and_rechecks_circle_membership() {
+        use nyuchi_campfire::{self as campfire, Env, MemoryStore, MessageInput};
+        use std::sync::atomic::{AtomicU32, Ordering};
+
+        let store = MemoryStore::new();
+        let mut chat = conversation(&json!({"name": "Community"}), "p1", "cc", 1);
+        chat["circleId"] = json!("c1");
+        chat["conversationType"] = json!("group");
+        chat["participantCount"] = json!(2);
+        store.seed(
+            chat,
+            vec![seat("cc", "p1", "s1", 1), seat("cc", "p2", "s2", 1)],
+        );
+        store.allow("c1", "p1");
+        store.allow("c1", "p2");
+
+        let next = AtomicU32::new(0);
+        let id = || format!("test-{}", next.fetch_add(1, Ordering::Relaxed));
+        let env = Env {
+            now_ms: 2,
+            new_id: &id,
+        };
+        let input = MessageInput {
+            content: "Hello".into(),
+            message_type: "text".into(),
+            reply_to_message_id: None,
+        };
+        let first = ready(campfire::send(&store, &env, "cc", "p1", &input)).unwrap();
+        let last = ready(campfire::send(&store, &env, "cc", "p1", &input)).unwrap();
+        let first_id = first["_id"].as_str().unwrap();
+        let last_id = last["_id"].as_str().unwrap();
+        let latest = ready(campfire::read(&store, &env, "cc", "p2", last_id)).unwrap();
+        let replay = ready(campfire::read(&store, &env, "cc", "p2", first_id)).unwrap();
+        assert_eq!(latest["lastReadSequence"], 2);
+        assert_eq!(replay, latest);
+        assert!(ready(campfire::read(&store, &env, "cc", "stranger", last_id)).is_err());
+
+        store.disallow("c1", "p2");
+        assert!(ready(campfire::read(&store, &env, "cc", "p2", last_id)).is_err());
+    }
+
     #[test]
     fn only_the_circles_people_sit() {
         let mut a = Access {

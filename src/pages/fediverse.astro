@@ -11,7 +11,9 @@ import Section from "@bundu/ui/Section.astro";
   <section class="gradient-showcase border-b border-border">
     <div class="container-narrow py-16 md:py-20">
       <p class="eyebrow">Fediverse</p>
-      <h1 class="font-serif text-h1 text-balance">Every open circle has an address</h1>
+      <h1 class="font-serif text-h1 text-balance">
+        Every open circle has an address
+      </h1>
       <p class="mt-4 text-body-lg text-muted-foreground">
         The fediverse is the network of independent social apps that talk to
         each other over ActivityPub: Mastodon, Pixelfed, Lemmy and many more.
@@ -25,11 +27,15 @@ import Section from "@bundu/ui/Section.astro";
       <div class="space-y-3">
         <h2 class="font-serif text-h3">The address</h2>
         <p>
-          A circle's address is its name, then <span class="font-mono text-body-sm break-all"
-            >@circles.mukoko.com</span
-          >. The Harare Runners circle, for example, would be:
+          A circle's address is its name, then{" "}
+          <span class="font-mono text-body-sm break-all">
+            @circles.mukoko.com
+          </span>
+          . The Harare Runners circle, for example, would be:
         </p>
-        <p class="card p-4 font-mono text-body-sm break-all">@harare-runners@circles.mukoko.com</p>
+        <p class="card p-4 font-mono text-body-sm break-all">
+          @harare-runners@circles.mukoko.com
+        </p>
         <p>
           Paste an address into the search box of your fediverse app to see the
           circle, its description and its public posts.
@@ -43,7 +49,10 @@ import Section from "@bundu/ui/Section.astro";
           <li>
             Seeing the circle as a group, with its name, description and picture
             (an ActivityPub <code>Group</code> actor at
-            <span class="font-mono text-body-sm break-all">https://circles.mukoko.com/c/&lbrace;name&rbrace;</span>).
+            <span class="font-mono text-body-sm break-all">
+              https://circles.mukoko.com/c/&lbrace;name&rbrace;
+            </span>
+            ).
           </li>
           <li>
             Reading the posts its moderators have approved for the public (the
@@ -62,18 +71,24 @@ import Section from "@bundu/ui/Section.astro";
         </p>
         <p>
           The plan is tracked in the open, in
-          <a class="link" href="https://github.com/mukoko-dev/mukoko-circles/issues/8"
-            >mukoko-dev/mukoko-circles#8</a
-          >.
+          <a
+            class="link"
+            href="https://github.com/mukoko-dev/mukoko-circles/issues/8"
+          >
+            mukoko-dev/mukoko-circles#8
+          </a>
+          .
         </p>
       </div>
 
       <div class="space-y-3">
         <h2 class="font-serif text-h3">For server admins</h2>
         <p>
-          NodeInfo is at <a class="link" href="/.well-known/nodeinfo"
-            >/.well-known/nodeinfo</a
-          >. Private and secret circles are never federated, and posts are
+          NodeInfo is at{" "}
+          <a class="link" href="/.well-known/nodeinfo">
+            /.well-known/nodeinfo
+          </a>
+          . Private and secret circles are never federated, and posts are
           attributed to the circle, never to the person who wrote them.
         </p>
       </div>

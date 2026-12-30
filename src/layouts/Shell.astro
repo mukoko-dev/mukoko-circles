@@ -83,13 +83,17 @@ const {
     >
       <Fragment slot="brand">
         <Mark class="text-brand-accent" />
-        <span class="font-serif text-h5 font-bold tracking-tight"
-          >mukoko <span class="text-primary">circles</span></span
-        >
+        <span class="font-serif text-h5 font-bold tracking-tight">
+          mukoko <span class="text-primary">circles</span>
+        </span>
       </Fragment>
-      <a slot="action" class="btn-primary h-11 px-5 text-body-sm" href="/create"
-        >Create a circle</a
+      <a
+        slot="action"
+        class="btn-primary h-11 px-5 text-body-sm"
+        href="/create"
       >
+        Create a circle
+      </a>
       <slot />
       <Fragment slot="footer">
         <div class="space-y-3">
@@ -103,12 +107,16 @@ const {
           </p>
         </div>
         <div class="space-y-2 text-body-sm">
-          <p><a class="link" href="https://mukoko.com">mukoko.com</a></p>
+          <p>
+            <a class="link" href="https://mukoko.com">
+              mukoko.com
+            </a>
+          </p>
           <p class="flex flex-col gap-2 empty:hidden" set:html={storeLinks} />
           <p>
-            <a class="link" href="https://github.com/mukoko-dev/mukoko-circles"
-              >Source code (MIT)</a
-            >
+            <a class="link" href="https://github.com/mukoko-dev/mukoko-circles">
+              Source code (MIT)
+            </a>
           </p>
         </div>
       </Fragment>

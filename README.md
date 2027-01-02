@@ -88,12 +88,12 @@ Configuration is Worker vars (`SITE_URL`, `NYUCHI_API_URL`, `JOIN_URL_TEMPLATE`,
 
 ## Ecosystem
 
-| Repo / service                                                            | What it is                                                    |
-| ------------------------------------------------------------------------- | ------------------------------------------------------------- |
-| [`nyuchi/api-gateway`](https://github.com/nyuchi/api-gateway)             | The Nyuchi API: the only writer and reader of circles data    |
-| [`mukoko-dev/nhimbe`](https://github.com/mukoko-dev/nhimbe)               | Mukoko Events, where circles live until the super-app ships   |
-| [`mukoko-dev/super-app-web`](https://github.com/mukoko-dev/super-app-web) | The Mukoko super-app for the web                              |
-| [`nyuchi/workspace-tools`](https://github.com/nyuchi/workspace-tools)     | nyuchi-tools, whose image pipeline draws the Open Graph cards |
+| Repo / service                                                        | What it is                                                              |
+| --------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| `nyuchi/nyuchi-api` (private)                                         | The Nyuchi API: the only writer and reader of circles data              |
+| `mukoko-dev/mukoko-events` (private)                                  | Mukoko Events, at events.mukoko.com                                     |
+| `mukoko-dev/super-app-web` (private)                                  | The Mukoko app, at mukoko.com                                           |
+| [`nyuchi/workspace-tools`](https://github.com/nyuchi/workspace-tools) | Nyuchi Workspace Tools, whose image pipeline draws the Open Graph cards |
 
 ## Licence
 
